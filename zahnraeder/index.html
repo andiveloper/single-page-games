@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fed7aa">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Zahnräder 🔧</title>
+  <style>
+/* SPG-DESIGN:BEGIN */
+/* Single-Page Games: gemeinsame Designsprache v1
+   Quelle: design/spg.css. Nicht in den Spielen von Hand ändern,
+   sondern hier ändern und `node tools/design.mjs --write` ausführen. */
+:root {
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", "Varela Round", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ink: #1e293b;
+  --muted: #64748b;
+  --surface: #ffffff;
+  --surface-2: rgba(255, 255, 255, 0.88);
+  --line: #e2e8f0;
+  --success: #22c55e;
+  --success-2: #34d399;
+  --danger: #ef4444;
+  --radius: 24px;
+  --radius-sm: 18px;
+  --tap: 56px;           /* Mindestgröße für Tasten (Kinderfinger) */
+  --big: 64px;           /* Höhe großer Knöpfe */
+  --gap: 12px;
+  --fs-title: clamp(1.25rem, 5vw, 1.8rem);
+  --fs-text: 1.05rem;
+}
+@media (max-width: 360px) { :root { --tap: 50px; --big: 58px; --gap: 8px; } }
+@media (min-width: 700px) and (min-height: 700px) { :root { --tap: 68px; --big: 72px; --gap: 16px; } }
+
+/* Kategorie-Farben: .u6 = bis 6 Jahre (warm), .ue6 = ab 6 / Erwachsene (kühl).
+   Auf <body> setzen; funktioniert auch auf einzelnen Karten. */
+:root, .u6 {
+  --primary: #f97316;
+  --primary-2: #f59e0b;
+  --primary-ink: #c2410c;
+  --primary-soft: #fff7ed;
+  --primary-line: #fed7aa;
+  --bg: linear-gradient(180deg, #fef3c7 0%, #ffedd5 45%, #ffe4e6 100%);
+  --shadow: 0 4px 14px rgba(194, 65, 12, 0.12);
+}
+.ue6 {
+  --primary: #6366f1;
+  --primary-2: #8b5cf6;
+  --primary-ink: #4338ca;
+  --primary-soft: #eef2ff;
+  --primary-line: #c7d2fe;
+  --bg: linear-gradient(180deg, #e0e7ff 0%, #ede9fe 50%, #fae8ff 100%);
+  --shadow: 0 4px 14px rgba(67, 56, 202, 0.14);
+}
+
+/* ---------- Grundlage ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font);
+  font-size: var(--fs-text);
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--bg);
+  background-attachment: fixed;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button { font: inherit; color: inherit; touch-action: manipulation; }
+[hidden] { display: none !important; }
+
+/* Vollbild-Spielseite: kein Scrollen, Zoomen, Markieren oder Pull-to-Refresh */
+html:has(> body.game) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body.game {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---------- Kopfleiste ---------- */
+.topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  margin: 8px 8px 0;
+  padding: 6px 6px 6px 14px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.topbar h1 {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  color: var(--primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar .actions { display: flex; gap: 8px; flex: none; }
+/* Spielknöpfe (Zurück, Flagge, Pause …) gehören nicht in die Kopfleiste, sondern in die Leiste unter dem Spielfeld */
+.gamebar { flex: none; display: flex; justify-content: center; gap: 12px; margin: 0 8px 8px; }
+.gamebar .icon-btn { width: var(--big); height: var(--big); font-size: calc(var(--big) * 0.46); }
+.icon-btn:disabled { opacity: 0.4; cursor: default; }
+@media (min-width: 700px) and (min-height: 700px) { .topbar { margin: 12px 12px 0; padding: 8px 8px 8px 20px; } }
+/* Schmales Handy (hoch): die Knöpfe bekommen oben eine eigene Reihe, darunter steht der Spielstand (h1)
+   in voller Breite. So verschwinden Punkte, Leben usw. nie hinter den Knöpfen. Quer und am Tablet: eine Reihe. */
+@media (max-width: 599px) {
+  .topbar { flex-wrap: wrap; justify-content: center; row-gap: 2px; padding: 6px; }
+  .topbar .actions { order: -1; width: 100%; justify-content: space-between; }
+  .topbar h1 { flex: 1 1 100%; padding: 0 8px 2px; text-align: center; justify-content: center; line-height: 1.35; }
+}
+
+/* ---------- Knöpfe ---------- */
+.icon-btn {
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 2px var(--primary-line), 0 2px 4px rgba(0, 0, 0, 0.08);
+  font-size: calc(var(--tap) * 0.48);
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.1s, background 0.2s;
+}
+.icon-btn:active { transform: scale(0.9); }
+.icon-btn.active { background: #fde68a; box-shadow: inset 0 0 0 2px #f59e0b; }
+/* Ton aus (.mute-btn, gesteuert von spg.js): stumm = grau */
+.icon-btn.mute-btn[aria-pressed="true"] { background: #e2e8f0; box-shadow: inset 0 0 0 2px #cbd5e1; }
+
+.big-btn {
+  width: 100%;
+  min-height: var(--big);
+  padding: 0 18px;
+  border: none;
+  border-radius: 20px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--primary) 35%, transparent);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  transition: transform 0.1s;
+}
+.big-btn:active { transform: scale(0.96); }
+.big-btn.success { background: linear-gradient(90deg, var(--success-2), var(--success)); box-shadow: 0 6px 14px rgba(34, 197, 94, 0.35); }
+.big-btn.plain { background: #f1f5f9; color: var(--ink); box-shadow: none; }
+.big-btn.soft { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-line); }
+
+.row { display: flex; gap: var(--gap); }
+.row > * { flex: 1; }
+.stack { display: grid; gap: var(--gap); }
+
+/* Auswahl-Kacheln (Anzahl, Schwierigkeit, Farbe ...) */
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 10px; }
+.choice-btn {
+  min-height: 84px;
+  border: 3px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.choice-btn.selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+
+/* ---------- Karten, Texte ---------- */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.muted { color: var(--muted); }
+.section-label { text-align: left; font-weight: 700; color: var(--muted); margin: 20px 0 8px; font-size: 0.95rem; }
+
+/* ---------- Dialoge ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.overlay[hidden] { display: none; }
+/* Die Kopfleiste bleibt über Dialogen bedienbar (🏠 🔊 ⛶ auch im Startbildschirm) */
+body.game .topbar { position: relative; z-index: 2100; }
+/* --spg-top = Unterkante der Kopfleiste, setzt spg.js (ein- oder zweireihig) */
+body.game .overlay { padding-top: calc(var(--spg-top, calc(var(--tap) + 20px)) + 12px); }
+body.game .dialog { max-height: calc(100dvh - var(--spg-top, calc(var(--tap) + 20px)) - 28px); }
+.dialog {
+  width: min(100%, 420px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  background: var(--surface);
+  border-radius: 28px;
+  padding: 22px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  animation: spg-pop-in 0.25s ease-out;
+}
+.dialog h2 { margin: 0 0 6px; font-size: 1.6rem; }
+.dialog p { margin: 0 0 18px; color: var(--muted); font-weight: 500; }
+.big-emoji { font-size: 56px; line-height: 1.1; margin-bottom: 6px; }
+@keyframes spg-pop-in { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ---------- Hinweise, Konfetti ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 3000;
+  background: #1e293b;
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 16px;
+  font-weight: 600;
+  max-width: calc(100% - 32px);
+  text-align: center;
+}
+.toast[hidden] { display: none; }
+.confetti { position: fixed; inset: 0; z-index: 1500; pointer-events: none; }
+.confetti[hidden] { display: none; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+/* SPG-DESIGN:END */
+
+    /* ---------- Zahnräder ---------- */
+    .progress { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
+    .progress i { width: 10px; height: 10px; border-radius: 50%; background: var(--primary-line); transition: background 0.3s, transform 0.3s; }
+    .progress i.on { background: var(--success); transform: scale(1.2); }
+    @media (max-width: 370px) { .progress { display: none; } }
+
+    #stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #field { position: relative; flex: 1; min-height: 0; margin: var(--gap) var(--gap) 0; }
+    #field canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    .gamebar { margin-top: var(--gap); }
+    #btn-motor { width: auto; min-width: 150px; font-size: 2rem; }
+    #btn-motor.running { background: linear-gradient(90deg, #64748b, #334155); box-shadow: 0 6px 14px rgba(51, 65, 85, 0.35); }
+    #btn-motor.ready { animation: ready 0.9s ease-in-out infinite; }
+    @keyframes ready { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    @media (prefers-reduced-motion: reduce) { #btn-motor.ready { animation: none; box-shadow: 0 0 0 5px var(--success); } }
+
+    /* Startbildschirm */
+    #gaps-grid, #help-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    #menu .choice-btn { min-height: 104px; font-size: 1.6rem; }
+    #menu .choice-btn svg { width: 44px; height: 44px; }
+  </style>
+</head>
+<body class="game u6">
+
+  <header class="topbar">
+    <h1>🔧 <span class="title-text">Zahnräder</span><span class="progress" id="progress" aria-hidden="true"></span></h1>
+    <div class="actions">
+      <a class="icon-btn home-btn" href="../" aria-label="Alle Spiele">🏠</a>
+      <button class="icon-btn mute-btn" id="btn-mute" aria-label="Ton aus" aria-pressed="true">🔇</button>
+      <button class="icon-btn" id="btn-new" aria-label="Neues Spiel">🔄</button>
+      <button class="icon-btn fs-btn" aria-label="Vollbild" aria-pressed="false">⛶</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <div id="field"><canvas id="canvas" aria-label="Brett mit Zahnrädern und Lücken, darunter lose Zahnräder"></canvas></div>
+    <div class="gamebar">
+      <button class="big-btn" id="btn-motor" aria-label="Motor an">▶️</button>
+    </div>
+  </main>
+
+  <!-- Startbildschirm: 1. Anzahl Lücken, 2. Hilfe (bunte Lücken) oder nicht -->
+  <div class="overlay" id="menu">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div id="step-gaps">
+        <div class="big-emoji">🔧</div>
+        <h2 id="menu-title" class="visually-hidden">Wie viele Lücken?</h2>
+        <div class="choice-grid" id="gaps-grid" style="margin-top:14px"></div>
+        <button class="big-btn plain" id="btn-close-menu" aria-label="Schließen" style="margin-top:20px">✖️</button>
+      </div>
+      <div id="step-help" hidden>
+        <h2 class="visually-hidden">Bunte Lücken?</h2>
+        <div class="choice-grid" id="help-grid" style="margin-top:14px">
+          <button class="choice-btn" data-help="1" aria-label="Bunte Lücken, leichter">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#fecaca" stroke="#ef4444" stroke-width="7" stroke-dasharray="12 8"/><circle cx="50" cy="50" r="9" fill="#64748b"/></svg>
+            <span>🎨</span>
+          </button>
+          <button class="choice-btn" data-help="0" aria-label="Nur Stifte, schwerer">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="#d6b48a" stroke-width="3"/><circle cx="50" cy="50" r="9" fill="#64748b"/></svg>
+            <span>🤔</span>
+          </button>
+        </div>
+        <button class="big-btn plain" id="btn-back" aria-label="Zurück" style="margin-top:20px">⬅️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rückfrage bei Neustart -->
+  <div class="overlay" id="confirm" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="big-emoji">🔄</div>
+      <h2 id="confirm-title" class="visually-hidden">Neu anfangen?</h2>
+      <p class="visually-hidden">Es gibt ein neues Brett.</p>
+      <div class="row">
+        <button class="big-btn plain" id="confirm-no" aria-label="Nein">✖️</button>
+        <button class="big-btn success" id="confirm-yes" aria-label="Ja">✔️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gewonnen -->
+  <div class="overlay" id="win" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="big-emoji">🎉🥳</div>
+      <h2 id="win-title" class="visually-hidden">Super, alles dreht sich!</h2>
+      <div class="row">
+        <button class="big-btn plain" id="btn-win-menu" aria-label="Andere Bretter">🔧</button>
+        <button class="big-btn" id="btn-again" aria-label="Nochmal">🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti" class="confetti" hidden></canvas>
+
+  <script>
+  'use strict';
+/* SPG-JS:BEGIN */
+// Gemeinsame Bausteine aller Spiele (DESIGN.md „Verhalten“), nicht in den Spielen kopieren:
+//  - Kopfleiste: 🏠 .home-btn, 🔊 .mute-btn, ⛶ .fs-btn (🔄 verdrahtet jedes Spiel selbst)
+//  - SPG.muted: Ton ist anfangs aus und gilt für alle Spiele; Änderungen melden sich als Event 'spg-mute' am document
+//  - SPG.sound.tone(…) / .noise(…) / .win(): Web Audio, schweigt von selbst bei Ton aus
+//  - SPG.buzz(ms), SPG.confetti.start(ms) / .stop(), SPG.store.get(key, fallback) / .set(key, value)
+//  - SPG.later(fn, ms) / SPG.clearLater(): verzögerte Spielschritte, die ein neues Spiel abbricht
+//  - $(id) = document.getElementById(id)
+const $ = (id) => document.getElementById(id);
+const SPG = {
+  muted: (() => { try { return localStorage.getItem('spg-muted') !== '0'; } catch (e) { return true; } })(),
+  setMuted(m) {
+    this.muted = m;
+    this.store.set('spg-muted', m ? 1 : 0);
+    this.render();
+    document.dispatchEvent(new Event('spg-mute'));
+  },
+  // Speichern (Highscore, Einstellungen) als JSON; ohne localStorage (privat, voll) einfach nichts.
+  store: {
+    get(key, fallback) {
+      try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+    }
+  },
+  // Verzögerte Schritte (Gewinn-Dialog, nächste Runde …). clearLater() bei neuem Spiel, damit nichts
+  // aus dem alten Spiel über dem neuen auftaucht.
+  timers: new Set(),
+  later(fn, ms) {
+    const id = setTimeout(() => { this.timers.delete(id); fn(); }, ms);
+    this.timers.add(id);
+    return id;
+  },
+  clearLater() {
+    for (const id of this.timers) clearTimeout(id);
+    this.timers.clear();
+  },
+  buzz(ms) {
+    if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} }
+  },
+  // Töne ohne Dateien. ready() vor eigenen Klängen mit SPG.sound.ctx; tone/noise/win prüfen es selbst.
+  sound: {
+    ctx: null,
+    ready() {
+      if (SPG.muted) return false;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        try { this.ctx = new AC(); } catch (e) { return false; }
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return true;
+    },
+    tone(freq, start, dur, type = 'sine', vol = 0.3, endFreq) {
+      if (!this.ready()) return;
+      const t = this.ctx.currentTime + start;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur * 0.8);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    },
+    // Kurzes, ausklingendes Rauschen (Plopp, Klatschen), hochpassgefiltert
+    noise(start, dur, vol, freq = 1500) {
+      if (!this.ready()) return;
+      const ctx = this.ctx;
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      filter.type = 'highpass';
+      filter.frequency.value = freq;
+      gain.gain.value = vol;
+      src.buffer = buf;
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(ctx.currentTime + start);
+    },
+    // Gemeinsame Gewinn-Fanfare
+    win() {
+      [261.63, 329.63, 392.0, 523.25, 659.25, 783.99].forEach((f, i) => this.tone(f, i * 0.1, 0.38, 'triangle', 0.28));
+    }
+  },
+  // Konfetti über allem (canvas.confetti); ms = wie lange neues nachfällt. Bei reduzierter Bewegung keins.
+  confetti: {
+    raf: null,
+    canvas() {
+      let c = document.querySelector('canvas.confetti');
+      if (!c) { c = document.createElement('canvas'); c.className = 'confetti'; c.hidden = true; document.body.appendChild(c); }
+      return c;
+    },
+    start(ms = 7000) {
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const c = this.canvas();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = innerWidth * dpr;
+      c.height = innerHeight * dpr;
+      c.style.width = innerWidth + 'px';
+      c.style.height = innerHeight + 'px';
+      c.hidden = false;
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+      const n = Math.round(Math.min(160, innerWidth / 5));
+      const parts = Array.from({ length: n }, () => ({
+        x: Math.random() * innerWidth,
+        y: -Math.random() * innerHeight,
+        s: Math.random() * 10 + 6,
+        c: colors[(Math.random() * colors.length) | 0],
+        vx: (Math.random() - 0.5) * 3,
+        vy: Math.random() * 3 + 2.5,
+        r: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 10
+      }));
+      const end = performance.now() + ms;
+      const loop = (now) => {
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        for (const p of parts) {
+          p.x += p.vx; p.y += p.vy; p.r += p.vr;
+          if (p.y > innerHeight + 20 && now < end) p.y = -20;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.r * Math.PI / 180);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6);
+          ctx.restore();
+        }
+        if (now < end + 4000) this.raf = requestAnimationFrame(loop);
+        else this.stop();
+      };
+      cancelAnimationFrame(this.raf);
+      this.raf = requestAnimationFrame(loop);
+    },
+    stop() {
+      cancelAnimationFrame(this.raf);
+      this.raf = null;
+      const c = document.querySelector('canvas.confetti');
+      if (c) c.hidden = true;
+    }
+  },
+  isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  toggleFullscreen() {
+    const root = document.documentElement;
+    try {
+      if (this.isFullscreen()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else Promise.resolve((root.requestFullscreen || root.webkitRequestFullscreen).call(root)).catch(() => {});
+    } catch (e) {}
+  },
+  render() {
+    for (const b of document.querySelectorAll('.mute-btn')) {
+      b.textContent = this.muted ? '🔇' : '🔊';
+      b.setAttribute('aria-pressed', String(this.muted));
+    }
+    for (const b of document.querySelectorAll('.fs-btn')) {
+      b.classList.toggle('active', this.isFullscreen());
+      b.setAttribute('aria-pressed', String(this.isFullscreen()));
+    }
+  }
+};
+document.addEventListener('click', (e) => {
+  if (!e.target.closest) return;
+  if (e.target.closest('.mute-btn')) SPG.setMuted(!SPG.muted);
+  if (e.target.closest('.fs-btn')) SPG.toggleFullscreen();
+});
+document.addEventListener('fullscreenchange', () => SPG.render());
+document.addEventListener('webkitfullscreenchange', () => SPG.render());
+window.addEventListener('storage', (e) => {
+  if (e.key === 'spg-muted') { SPG.muted = e.newValue !== '0'; SPG.render(); document.dispatchEvent(new Event('spg-mute')); }
+});
+// Zur Spieleübersicht nur online, die heruntergeladene Datei steht allein.
+// Vollbild gibt es nicht überall (z. B. iPhone).
+if (location.protocol === 'file:') for (const a of document.querySelectorAll('.home-btn')) a.hidden = true;
+if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) {
+  for (const b of document.querySelectorAll('.fs-btn')) b.hidden = true;
+}
+// Dialoge beginnen unter der Kopfleiste, die am schmalen Handy zweireihig ist.
+const spgTop = document.querySelector('.topbar');
+if (spgTop) {
+  const setTop = () => document.documentElement.style.setProperty('--spg-top', Math.ceil(spgTop.getBoundingClientRect().bottom) + 'px');
+  setTop();
+  if (window.ResizeObserver) new ResizeObserver(setTop).observe(spgTop);
+  window.addEventListener('resize', setTop);
+}
+SPG.render();
+/* SPG-JS:END */
+
+  /* ===================================================================
+     Töne
+     =================================================================== */
+  const Sound = {
+    pick() { SPG.sound.tone(500, 0, 0.06, 'sine', 0.12, 650); },
+    // Einrasten: metallisches Klacken plus kleiner Ton je Größe
+    snap(n) {
+      SPG.sound.noise(0, 0.05, 0.25, 2500);
+      SPG.sound.tone(n === 10 ? 880 : n === 14 ? 660 : 494, 0.04, 0.22, 'triangle', 0.22);
+    },
+    boing() { SPG.sound.tone(220, 0, 0.3, 'sine', 0.25, 120); },
+    back() { SPG.sound.tone(420, 0, 0.08, 'sine', 0.08, 300); },
+    ready() { [523, 659, 784].forEach((f, i) => SPG.sound.tone(f, i * 0.08, 0.18, 'triangle', 0.18)); },
+    motorOn() { SPG.sound.tone(70, 0, 0.45, 'sawtooth', 0.12, 160); },
+    motorOff() { SPG.sound.tone(150, 0, 0.35, 'sawtooth', 0.1, 60); },
+    tick() { SPG.sound.noise(0, 0.025, 0.08, 3000); },
+    // Kette hat eine Lücke: fragendes „Hm?“
+    stuck() { SPG.sound.tone(330, 0, 0.18, 'sine', 0.18, 300); SPG.sound.tone(300, 0.2, 0.3, 'sine', 0.18, 420); },
+    ding() { SPG.sound.tone(1568, 0, 0.5, 'sine', 0.16); SPG.sound.tone(2093, 0, 0.35, 'sine', 0.06); },
+    win() { SPG.sound.win(); }
+  };
+
+  /* ===================================================================
+     Zahnräder: Brett 100 × 100 Einheiten, Teilkreisradius r = MODUL · Zähne / 2.
+     Zwei Räder greifen ineinander, wenn ihr Abstand r1 + r2 ist.
+     =================================================================== */
+  const MODUL = 1.6;
+  const SIZES = {
+    10: { color: '#ef4444', dark: '#991b1b', soft: 'rgba(239, 68, 68, 0.22)' },
+    14: { color: '#3b82f6', dark: '#1e40af', soft: 'rgba(59, 130, 246, 0.22)' },
+    18: { color: '#22c55e', dark: '#166534', soft: 'rgba(34, 197, 94, 0.24)' }
+  };
+  const TEETH = [10, 14, 18];
+  const rOf = (n) => (MODUL * n) / 2;
+  const outer = (n) => rOf(n) + MODUL;
+  const MOTOR_N = 14, OUT_N = 18;
+  const OMEGA = 1.5;            // Motor, Radiant pro Sekunde
+  const GAP_COUNTS = [1, 2, 3, 4];
+  const ANIMALS = ['🐴', '🦄', '🐻', '🐰'];
+  const TAU = Math.PI * 2;
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  // Umriss eines Zahnrads (Zahn 0 zeigt nach rechts) mit Löchern, für fill('evenodd')
+  const pathCache = {};
+  function gearPath(n) {
+    if (pathCache[n]) return pathCache[n];
+    const r = rOf(n), ro = r + MODUL, rr = r - 1.25 * MODUL, p = TAU / n;
+    const path = new Path2D();
+    const pt = (a, rad, first) => first ? path.moveTo(rad * Math.cos(a), rad * Math.sin(a)) : path.lineTo(rad * Math.cos(a), rad * Math.sin(a));
+    for (let k = 0; k < n; k++) {
+      const c = k * p;
+      pt(c - 0.5 * p, rr, k === 0);
+      pt(c - 0.27 * p, rr);
+      pt(c - 0.15 * p, ro);
+      pt(c + 0.15 * p, ro);
+      pt(c + 0.27 * p, rr);
+    }
+    path.closePath();
+    const holes = n === 10 ? 3 : n === 14 ? 4 : 5;
+    const ring = rr * 0.55;
+    const hr = Math.min(rr * 0.24, (Math.PI * ring / holes) * 0.55);
+    for (let i = 0; i < holes; i++) {
+      const a = (i / holes) * TAU + Math.PI / holes;
+      const x = ring * Math.cos(a), y = ring * Math.sin(a);
+      path.moveTo(x + hr, y);
+      path.arc(x, y, hr, 0, TAU);
+    }
+    return (pathCache[n] = path);
+  }
+
+  /* ===================================================================
+     Brett erzeugen: eine Kette vom Motor zum letzten Rad (mit Windrad,
+     Karussell oder Kolben). Einige Räder fehlen, das sind die Lücken.
+     =================================================================== */
+  function makeLevel(gaps, help) {
+    const total = gaps + (gaps >= 3 ? 3 : 4);
+    let kind = pick(['fan', 'carousel', 'piston']);
+    for (let attempt = 0; attempt < 3000; attempt++) {
+      if (attempt === 1500 && kind === 'piston') kind = 'fan';
+      const chain = tryChain(total);
+      if (!chain) continue;
+      let piston = null;
+      if (kind === 'piston') { piston = fitPiston(chain); if (!piston) continue; }
+      // Lücken: nie Motor oder letztes Rad
+      const idx = shuffle(chain.slice(1, -1).map((_, i) => i + 1)).slice(0, gaps);
+      for (const i of idx) chain[i].gap = true;
+      initAngles(chain);
+      // Lose Räder: die fehlenden, ohne Hilfe ein falsches dazu
+      const loose = idx.map((i) => chain[i].n);
+      if (!help) loose.push(pick(TEETH));
+      return { chain, kind, piston, loose: shuffle(loose) };
+    }
+    return null;
+  }
+
+  function tryChain(total) {
+    const r0 = outer(MOTOR_N);
+    const chain = [{ x: rand(r0 + 4, 100 - r0 - 4), y: rand(r0 + 4, 100 - r0 - 4), n: MOTOR_N }];
+    let dir = Math.atan2(50 - chain[0].y, 50 - chain[0].x) + rand(-0.8, 0.8);
+    for (let i = 1; i < total; i++) {
+      const prev = chain[i - 1];
+      let ok = false;
+      for (let t = 0; t < 40 && !ok; t++) {
+        const n = i === total - 1 ? OUT_N : pick(TEETH);
+        const a = dir + rand(-1.2, 1.2);
+        const d = rOf(prev.n) + rOf(n);
+        const x = prev.x + d * Math.cos(a), y = prev.y + d * Math.sin(a);
+        const lim = outer(n) + 2.5;
+        if (x < lim || y < lim || x > 100 - lim || y > 100 - lim) continue;
+        // Nur der Vorgänger darf berühren, sonst klemmt die Kette
+        if (chain.slice(0, -1).some((g) => dist(g.x, g.y, x, y) < outer(g.n) + outer(n) + 2.5)) continue;
+        chain.push({ x, y, n });
+        dir = a;
+        ok = true;
+      }
+      if (!ok) return null;
+    }
+    return chain;
+  }
+
+  // Kurbel mit Stange und Kolben, der oben an eine Glocke stößt
+  function pistonGeom(R) {
+    const c = R * 0.5, rod = R * 0.9 + 6;
+    return { c, rod, head: 7, bell: 6, reach: c + rod + 7 + 7 };
+  }
+  function fitPiston(chain) {
+    const out = chain[chain.length - 1];
+    const g = pistonGeom(rOf(out.n));
+    const start = shuffle([...Array(12).keys()]);
+    for (const k of start) {
+      const a = (k / 12) * TAU;
+      const ux = Math.cos(a), uy = Math.sin(a);
+      let ok = true;
+      for (let s = rOf(out.n) * 0.6; s <= g.reach + 0.01 && ok; s += 2) {
+        const x = out.x + ux * s, y = out.y + uy * s;
+        if (x < 6 || y < 6 || x > 94 || y > 94) ok = false;
+        else if (s > outer(out.n) && chain.slice(0, -1).some((h) => dist(h.x, h.y, x, y) < outer(h.n) + 5.5)) ok = false;
+      }
+      if (ok) return { a, ...g };
+    }
+    return null;
+  }
+
+  // Winkel so setzen, dass Zahn in Lücke greift: θb = φ + π + π/Nb − (θa − φ)·Na/Nb
+  function meshAngle(a, b) {
+    const phi = Math.atan2(b.y - a.y, b.x - a.x);
+    return phi + Math.PI + Math.PI / b.n - (a.angle - phi) * a.n / b.n;
+  }
+  function meshAngleBack(b, a) {
+    // Umkehrung: Winkel von a, damit b (schon gesetzt) passt
+    const phi = Math.atan2(b.y - a.y, b.x - a.x);
+    return phi + (phi + Math.PI + Math.PI / b.n - b.angle) * b.n / a.n;
+  }
+  function initAngles(chain) {
+    chain[0].angle = rand(0, TAU);
+    for (let i = 1; i < chain.length; i++) chain[i].angle = meshAngle(chain[i - 1], chain[i]);
+  }
+
+  const Store = {
+    get(k, d) { return SPG.store.get('zahnraeder-' + k, d); },
+    set(k, v) { SPG.store.set('zahnraeder-' + k, v); }
+  };
+
+  /* ===================================================================
+     Spiel
+     =================================================================== */
+  class GearGame {
+    constructor() {
+      this.canvas = $('canvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.field = $('field');
+      this.gaps = GAP_COUNTS.includes(Store.get('gaps', 2)) ? Store.get('gaps', 2) : 2;
+      this.help = Store.get('help', true) !== false;
+      this.level = null;
+      this.loose = [];
+      this.running = false;
+      this.won = false;
+      this.drag = null;
+      this.raf = null;
+      this.last = 0;
+      this.tickAcc = 0;
+      this.lay = { s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1, tray: { x: 0, y: 0, w: 0, h: 0 } };
+
+      this.bindUI();
+      this.buildGapButtons();
+      this.layout();
+      this.openMenu();
+    }
+
+    /* ---------- Oberfläche ---------- */
+    bindUI() {
+      $('btn-new').addEventListener('click', () => {
+        if (!$('win').hidden) { $('win').hidden = true; SPG.confetti.stop(); this.openMenu(); return; }
+        if (this.hasProgress()) this.ask(() => this.openMenu());
+        else this.openMenu();
+      });
+      const menu = $('menu');
+      $('btn-close-menu').addEventListener('click', () => this.closeMenu());
+      menu.addEventListener('click', (e) => { if (e.target === menu) this.closeMenu(); });
+      $('btn-back').addEventListener('click', () => { Sound.pick(); this.showStep('gaps'); });
+      for (const b of document.querySelectorAll('#help-grid .choice-btn')) {
+        b.addEventListener('click', () => {
+          Sound.pick();
+          this.help = b.dataset.help === '1';
+          Store.set('help', this.help);
+          menu.hidden = true;
+          this.newGame();
+        });
+      }
+      $('btn-win-menu').addEventListener('click', () => { $('win').hidden = true; SPG.confetti.stop(); this.openMenu(); });
+      $('btn-again').addEventListener('click', () => { $('win').hidden = true; SPG.confetti.stop(); this.newGame(); });
+      $('btn-motor').addEventListener('click', () => this.toggleMotor());
+
+      const c = this.canvas;
+      c.addEventListener('pointerdown', (e) => this.onDown(e));
+      c.addEventListener('pointermove', (e) => this.onMove(e));
+      c.addEventListener('pointerup', (e) => this.onUp(e));
+      c.addEventListener('pointercancel', (e) => this.onUp(e, true));
+      document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      let t;
+      const onResize = () => { clearTimeout(t); t = setTimeout(() => { this.layout(); this.kick(); }, 120); };
+      window.addEventListener('resize', onResize);
+      window.addEventListener('orientationchange', onResize);
+    }
+
+    buildGapButtons() {
+      const grid = $('gaps-grid');
+      grid.innerHTML = '';
+      const icon = `<svg viewBox="-10 -10 20 20" style="width:22px;height:22px"><path d="${this.iconPath()}" fill="#f97316" fill-rule="evenodd"/></svg>`;
+      for (const n of GAP_COUNTS) {
+        const b = document.createElement('button');
+        b.className = 'choice-btn';
+        b.dataset.gaps = n;
+        b.setAttribute('aria-label', `${n} ${n === 1 ? 'Lücke' : 'Lücken'}`);
+        b.innerHTML = `<span aria-hidden="true" style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:70px">${icon.repeat(n)}</span><span>${n}</span>`;
+        b.addEventListener('click', () => {
+          Sound.pick();
+          this.gaps = n;
+          Store.set('gaps', n);
+          this.showStep('help');
+        });
+        grid.appendChild(b);
+      }
+    }
+
+    // Kleines Zahnrad als SVG-Pfad für die Auswahlknöpfe
+    iconPath() {
+      const n = 8, p = TAU / n;
+      let d = '';
+      for (let k = 0; k < n; k++) {
+        for (const [o, rad] of [[-0.5, 6.5], [-0.25, 6.5], [-0.15, 9], [0.15, 9], [0.25, 6.5]]) {
+          const a = (k + o) * p;
+          d += (d ? 'L' : 'M') + (rad * Math.cos(a)).toFixed(2) + ' ' + (rad * Math.sin(a)).toFixed(2);
+        }
+      }
+      return d + 'Z M2.5 0A2.5 2.5 0 1 0 -2.5 0A2.5 2.5 0 1 0 2.5 0Z';
+    }
+
+    openMenu() {
+      this.showStep('gaps');
+      $('btn-close-menu').hidden = !this.level;
+      $('menu').hidden = false;
+    }
+    closeMenu() {
+      if (!this.level) return;
+      $('menu').hidden = true;
+    }
+    showStep(step) {
+      $('step-gaps').hidden = step !== 'gaps';
+      $('step-help').hidden = step !== 'help';
+      for (const b of document.querySelectorAll('#gaps-grid .choice-btn')) b.classList.toggle('selected', Number(b.dataset.gaps) === this.gaps);
+      for (const b of document.querySelectorAll('#help-grid .choice-btn')) b.classList.toggle('selected', (b.dataset.help === '1') === this.help);
+    }
+    ask(onYes) {
+      const dlg = $('confirm');
+      dlg.hidden = false;
+      const done = (yes) => {
+        dlg.hidden = true;
+        $('confirm-yes').onclick = $('confirm-no').onclick = null;
+        if (yes) onYes();
+      };
+      $('confirm-yes').onclick = () => done(true);
+      $('confirm-no').onclick = () => done(false);
+    }
+
+    hasProgress() {
+      return !!this.level && !this.won && this.level.chain.some((g) => g.gap && g.filled);
+    }
+
+    /* ---------- Spielablauf ---------- */
+    newGame() {
+      SPG.clearLater();
+      SPG.confetti.stop();
+      this.level = makeLevel(this.gaps, this.help) || makeLevel(1, this.help);
+      this.loose = this.level.loose.map((n) => ({ n, x: 0, y: 0, hx: 0, hy: 0, angle: rand(0, TAU), tween: null, wobble: 0 }));
+      this.running = false;
+      this.won = false;
+      this.drag = null;
+      this.stuckPlayed = false;
+      this.updateMotorBtn();
+      this.updateProgress();
+      this.layout();
+      for (const g of this.loose) { g.x = g.hx; g.y = g.hy; }
+      this.kick();
+    }
+
+    allFilled() { return this.level.chain.every((g) => !g.gap || g.filled); }
+    present(g) { return !g.gap || g.filled; }
+
+    updateProgress() {
+      const el = $('progress');
+      el.innerHTML = '';
+      if (!this.level) return;
+      for (const g of this.level.chain) {
+        if (!g.gap) continue;
+        const i = document.createElement('i');
+        if (g.filled) i.className = 'on';
+        el.appendChild(i);
+      }
+    }
+
+    updateMotorBtn() {
+      const b = $('btn-motor');
+      b.textContent = this.running ? '⏹️' : '▶️';
+      b.setAttribute('aria-label', this.running ? 'Motor aus' : 'Motor an');
+      b.classList.toggle('running', this.running);
+      b.classList.toggle('ready', !this.running && !!this.level && this.allFilled());
+    }
+
+    toggleMotor() {
+      if (!this.level) return;
+      this.running = !this.running;
+      if (this.running) {
+        Sound.motorOn();
+        SPG.buzz(20);
+        this.stuckPlayed = false;
+        this.runStart = performance.now();
+      } else {
+        Sound.motorOff();
+      }
+      this.updateMotorBtn();
+      this.kick();
+    }
+
+    /* ---------- Layout: Brett (100 × 100) und Ablage, so groß wie möglich ---------- */
+    layout() {
+      const r = this.field.getBoundingClientRect();
+      const w = Math.max(1, r.width), h = Math.max(1, r.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+      const gapPx = 10;
+      const sizes = this.loose.map((g) => 2 * outer(g.n) + 4);
+      // Ablage unten (hoch) oder rechts (quer): größten Maßstab suchen
+      const fitBelow = () => {
+        for (let s = Math.min(w, h) / 100; s > 0.5; s *= 0.98) {
+          const th = this.packHeight(sizes, w / s);
+          if (100 * s + gapPx + th * s <= h) return s;
+        }
+        return 0.5;
+      };
+      const fitRight = () => {
+        for (let s = Math.min(w, h) / 100; s > 0.5; s *= 0.98) {
+          const tw = this.packHeight(sizes, h / s);
+          if (100 * s + gapPx + tw * s <= w) return s;
+        }
+        return 0.5;
+      };
+      const sb = fitBelow(), sr = fitRight();
+      const below = sb >= sr;
+      const s = below ? sb : sr;
+      const lay = { s, w, h, dpr };
+      if (below) {
+        lay.ox = (w - 100 * s) / 2;
+        lay.oy = 0;
+        lay.tray = { x: 0, y: lay.oy + 100 * s + gapPx, w, h: h - (lay.oy + 100 * s + gapPx) };
+      } else {
+        lay.oy = (h - 100 * s) / 2;
+        lay.ox = 0;
+        lay.tray = { x: lay.ox + 100 * s + gapPx, y: 0, w: w - (lay.ox + 100 * s + gapPx), h };
+      }
+      lay.below = below;
+      this.lay = lay;
+      this.placeTray();
+    }
+
+    // Reihen packen: Höhe (in Einheiten) bei gegebener Breite
+    packHeight(sizes, width) {
+      if (!sizes.length) return 20;
+      let rows = 0, x = 0, rowH = 0;
+      for (const d of sizes) {
+        if (x && x + d > width) { rows += rowH; x = 0; rowH = 0; }
+        x += d; rowH = Math.max(rowH, d);
+      }
+      return Math.max(rows + rowH, 20);
+    }
+
+    // Heimplätze der losen Räder in der Ablage (Weltkoordinaten = Brett-Einheiten)
+    placeTray() {
+      const { s, ox, oy, tray, below } = this.lay;
+      const tx = (tray.x - ox) / s, ty = (tray.y - oy) / s, tw = tray.w / s, th = tray.h / s;
+      const items = this.loose.filter((g) => !g.placed);
+      // Reihen (unten) bzw. Spalten (rechts) bilden
+      const along = below ? tw : th, across = below ? th : tw;
+      const lines = [];
+      let cur = [], len = 0;
+      for (const g of items) {
+        const d = 2 * outer(g.n) + 4;
+        if (cur.length && len + d > along) { lines.push({ items: cur, len }); cur = []; len = 0; }
+        cur.push(g); len += d;
+      }
+      if (cur.length) lines.push({ items: cur, len });
+      const thick = lines.map((l) => Math.max(...l.items.map((g) => 2 * outer(g.n) + 4)));
+      const totalThick = thick.reduce((a, b) => a + b, 0);
+      let off = Math.max(0, (across - totalThick) / 2);
+      lines.forEach((l, li) => {
+        let p = (along - l.len) / 2;
+        for (const g of l.items) {
+          const d = 2 * outer(g.n) + 4;
+          const a = p + d / 2, c = off + thick[li] / 2;
+          if (below) { g.hx = tx + a; g.hy = ty + c; } else { g.hx = tx + c; g.hy = ty + a; }
+          p += d;
+          if (g !== (this.drag && this.drag.g) && !g.tween) { g.x = g.hx; g.y = g.hy; }
+        }
+        off += thick[li];
+      });
+    }
+
+    /* ---------- Ziehen ---------- */
+    toWorld(e) {
+      const r = this.canvas.getBoundingClientRect();
+      const { s, ox, oy } = this.lay;
+      return { x: (e.clientX - r.left - ox) / s, y: (e.clientY - r.top - oy) / s };
+    }
+
+    onDown(e) {
+      if (!this.level || this.drag) return;
+      const p = this.toWorld(e);
+      // oberstes loses Rad unter dem Finger (großzügig)
+      let best = null, bd = Infinity;
+      for (const g of this.loose) {
+        if (g.placed) continue;
+        const d = dist(g.x, g.y, p.x, p.y);
+        if (d < outer(g.n) + 3 && d < bd) { best = g; bd = d; }
+      }
+      if (best) {
+        e.preventDefault();
+        this.canvas.setPointerCapture(e.pointerId);
+        best.tween = null;
+        this.drag = { g: best, dx: best.x - p.x, dy: best.y - p.y, id: e.pointerId };
+        // nach oben in der Zeichenreihenfolge
+        this.loose.splice(this.loose.indexOf(best), 1);
+        this.loose.push(best);
+        Sound.pick();
+        this.kick();
+        return;
+      }
+      // Antippen des Motors schaltet ihn an und aus
+      const m = this.level.chain[0];
+      if (dist(m.x, m.y, p.x, p.y) < outer(m.n)) this.toggleMotor();
+    }
+
+    onMove(e) {
+      if (!this.drag || e.pointerId !== this.drag.id) return;
+      const p = this.toWorld(e);
+      const g = this.drag.g;
+      g.x = p.x + this.drag.dx;
+      g.y = p.y + this.drag.dy;
+      this.kick();
+    }
+
+    onUp(e, cancel) {
+      if (!this.drag || e.pointerId !== this.drag.id) return;
+      const g = this.drag.g;
+      this.drag = null;
+      if (cancel) { this.sendHome(g); return; }
+      // nächste freie Lücke
+      let gap = null, gd = Infinity;
+      for (const c of this.level.chain) {
+        if (!c.gap || c.filled) continue;
+        const d = dist(c.x, c.y, g.x, g.y);
+        if (d < rOf(c.n) * 0.8 + 5 && d < gd) { gap = c; gd = d; }
+      }
+      if (gap && gap.n === g.n) this.place(g, gap);
+      else if (gap) { Sound.boing(); SPG.buzz([20, 40, 20]); g.wobble = performance.now(); this.sendHome(g, 380); }
+      else { Sound.back(); this.sendHome(g); }
+      this.kick();
+    }
+
+    sendHome(g, delay = 0) {
+      g.tween = { fx: g.x, fy: g.y, tx: g.hx, ty: g.hy, t0: performance.now() + delay, dur: 320 };
+      this.kick();
+    }
+
+    place(g, gap) {
+      const chain = this.level.chain;
+      const i = chain.indexOf(gap);
+      gap.filled = true;
+      gap.fillFrom = { x: g.x, y: g.y, t0: performance.now() };
+      // Winkel passend zum Nachbarn, damit die Zähne ineinandergreifen
+      if (this.present(chain[i - 1])) gap.angle = meshAngle(chain[i - 1], gap);
+      else if (chain[i + 1] && this.present(chain[i + 1])) gap.angle = meshAngleBack(chain[i + 1], gap);
+      g.placed = true;
+      this.loose.splice(this.loose.indexOf(g), 1);
+      Sound.snap(g.n);
+      SPG.buzz(30);
+      this.updateProgress();
+      this.placeTray();
+      for (const h of this.loose) if (!h.tween && h !== g) this.sendHome(h);
+      if (this.allFilled()) { SPG.later(() => Sound.ready(), 250); }
+      this.updateMotorBtn();
+    }
+
+    /* ---------- Animation ---------- */
+    kick() {
+      if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.frame(t)); }
+    }
+
+    frame(now) {
+      this.raf = null;
+      const dt = Math.min(0.05, (now - this.last) / 1000);
+      this.last = now;
+      let busy = !!this.drag || this.running;
+      if (this.level) {
+        busy = this.update(now, dt) || busy;
+        this.draw(now);
+      }
+      if (busy) this.raf = requestAnimationFrame((t) => this.frame(t));
+    }
+
+    update(now, dt) {
+      let busy = false;
+      const chain = this.level.chain;
+      // Motor dreht, die verbundene Kette folgt
+      if (this.running) {
+        chain[0].angle += OMEGA * dt;
+        this.tickAcc += OMEGA * dt;
+        if (this.tickAcc > (TAU / MOTOR_N) * 2) { this.tickAcc = 0; Sound.tick(); }
+      }
+      let connected = true;
+      for (let i = 1; i < chain.length; i++) {
+        const a = chain[i - 1], b = chain[i];
+        if (this.present(a) && this.present(b)) b.angle = meshAngle(a, b);
+        connected = connected && this.present(b);
+        b.spinning = this.running && connected;
+      }
+      chain[0].spinning = this.running;
+      const out = chain[chain.length - 1];
+      // Kolben: Glocke bei jedem Hub
+      if (this.level.kind === 'piston') {
+        const turn = Math.floor((out.angle - this.level.piston.a) / TAU);
+        if (out.spinning && this.lastTurn !== undefined && turn !== this.lastTurn) { Sound.ding(); this.bellT = now; }
+        this.lastTurn = turn;
+      }
+      if (this.running && !connected && !this.stuckPlayed && now - this.runStart > 700) { this.stuckPlayed = true; Sound.stuck(); }
+      if (this.running && connected && !this.won) {
+        this.won = true;
+        SPG.later(() => {
+          Sound.win();
+          SPG.buzz([40, 60, 40]);
+          SPG.confetti.start();
+          if ($('menu').hidden && $('confirm').hidden) $('win').hidden = false;
+        }, 2600);
+      }
+      // Tweens der losen Räder
+      for (const g of this.loose) {
+        if (g.tween) {
+          const t = (now - g.tween.t0) / g.tween.dur;
+          if (t < 0) { busy = true; continue; }
+          const k = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
+          g.x = g.tween.fx + (g.tween.tx - g.tween.fx) * k;
+          g.y = g.tween.fy + (g.tween.ty - g.tween.fy) * k;
+          if (t >= 1) g.tween = null; else busy = true;
+        }
+        if (g.wobble && now - g.wobble < 400) busy = true;
+      }
+      for (const c of chain) if (c.fillFrom && now - c.fillFrom.t0 < 220) busy = true;
+      if (this.bellT && now - this.bellT < 300) busy = true;
+      return busy;
+    }
+
+    /* ---------- Zeichnen ---------- */
+    draw(now) {
+      const ctx = this.ctx;
+      const { s, ox, oy, w, h, dpr, tray } = this.lay;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      // Ablage
+      ctx.fillStyle = '#fff7ed';
+      roundRect(ctx, tray.x + 2, tray.y + 2, tray.w - 4, tray.h - 4, 24);
+      ctx.fill();
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Ab hier in Brett-Einheiten
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+      this.drawBoard(ctx);
+      const chain = this.level.chain;
+      const firstGap = chain.findIndex((g) => g.gap && !g.filled);
+      chain.forEach((g, i) => { if (g.gap && !g.filled) this.drawGap(ctx, g, now, this.running && i === firstGap); });
+      if (this.level.kind === 'piston') this.drawCylinder(ctx);
+      // Schatten zuerst, dann Räder
+      for (const g of chain) if (this.present(g)) this.drawShadow(ctx, g.x, g.y, g.n, 0.9);
+      chain.forEach((g, i) => {
+        if (!this.present(g)) return;
+        let x = g.x, y = g.y, sc = 1;
+        if (g.fillFrom) {
+          const t = Math.min(1, (now - g.fillFrom.t0) / 220);
+          x = g.fillFrom.x + (g.x - g.fillFrom.x) * t;
+          y = g.fillFrom.y + (g.y - g.fillFrom.y) * t;
+          sc = 1 + 0.12 * Math.sin(t * Math.PI);
+        }
+        if (i === 0) this.drawMotorBase(ctx, g);
+        const style = g.gap ? SIZES[g.n] : i === 0 ? { color: '#94a3b8', dark: '#334155' } : { color: '#e2e8f0', dark: '#64748b' };
+        this.drawGear(ctx, x, y, g.n, g.angle, style, sc);
+        if (i === 0) this.drawMotorBadge(ctx, g);
+      });
+      this.drawAttachment(ctx, now);
+      // Lose Räder, das gezogene zuletzt
+      for (const g of this.loose) {
+        const dragging = this.drag && this.drag.g === g;
+        let rot = g.angle;
+        if (g.wobble && now - g.wobble < 400) rot += Math.sin((now - g.wobble) / 400 * Math.PI * 4) * 0.35;
+        this.drawShadow(ctx, g.x, g.y, g.n, dragging ? 2.5 : 1.1);
+        this.drawGear(ctx, g.x, g.y, g.n, rot, SIZES[g.n], dragging ? 1.08 : 1);
+      }
+    }
+
+    drawBoard(ctx) {
+      // Lochbrett aus Holz
+      ctx.save();
+      roundRect(ctx, 0, 0, 100, 100, 5);
+      const grd = ctx.createLinearGradient(0, 0, 100, 100);
+      grd.addColorStop(0, '#f3d9a4');
+      grd.addColorStop(1, '#e4b974');
+      ctx.fillStyle = grd;
+      ctx.fill();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(120, 72, 20, 0.22)';
+      for (let x = 5; x < 100; x += 6.25) for (let y = 5; y < 100; y += 6.25) {
+        ctx.beginPath();
+        ctx.arc(x, y, 0.75, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(146, 84, 30, 0.45)';
+      ctx.lineWidth = 0.8;
+      roundRect(ctx, 0.4, 0.4, 99.2, 99.2, 5);
+      ctx.stroke();
+    }
+
+    drawGap(ctx, g, now, pulse) {
+      const r = rOf(g.n);
+      if (this.help) {
+        ctx.fillStyle = SIZES[g.n].soft;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, r + MODUL * 0.5, 0, TAU);
+        ctx.fill();
+        ctx.setLineDash([2.2, 1.6]);
+        ctx.strokeStyle = SIZES[g.n].color;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (pulse) {
+        const k = (Math.sin(now / 180) + 1) / 2;
+        ctx.strokeStyle = `rgba(249, 115, 22, ${0.4 + 0.5 * k})`;
+        ctx.lineWidth = 1.2 + k;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, r + MODUL + 1.5 + k * 1.5, 0, TAU);
+        ctx.stroke();
+      }
+      // Achse (Stift)
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath(); ctx.arc(g.x + 0.4, g.y + 0.5, 2.1, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.arc(g.x, g.y, 2, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.arc(g.x - 0.5, g.y - 0.5, 0.8, 0, TAU); ctx.fill();
+    }
+
+    drawShadow(ctx, x, y, n, off) {
+      ctx.save();
+      ctx.translate(x + off * 0.5, y + off);
+      ctx.fillStyle = 'rgba(60, 30, 0, 0.22)';
+      ctx.beginPath();
+      ctx.arc(0, 0, outer(n), 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawGear(ctx, x, y, n, angle, style, sc = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(sc, sc);
+      ctx.rotate(angle);
+      const path = gearPath(n);
+      ctx.fillStyle = style.color;
+      ctx.fill(path, 'evenodd');
+      ctx.strokeStyle = style.dark;
+      ctx.lineWidth = 0.45;
+      ctx.lineJoin = 'round';
+      ctx.stroke(path);
+      // Ring und Nabe
+      const rr = rOf(n) - 1.25 * MODUL;
+      ctx.beginPath();
+      ctx.arc(0, 0, rr - 0.6, 0, TAU);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+      ctx.fillStyle = style.dark;
+      ctx.beginPath(); ctx.arc(0, 0, 2.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.arc(0, 0, 1.1, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    drawMotorBase(ctx, g) {
+      // Runde Motorplatte mit Schrauben unter dem Motorrad
+      const R = outer(g.n) + 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath(); ctx.arc(g.x + 0.6, g.y + 1, R, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.arc(g.x, g.y, R, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + (k * TAU) / 4;
+        ctx.beginPath(); ctx.arc(g.x + Math.cos(a) * (R - 1.1), g.y + Math.sin(a) * (R - 1.1), 0.7, 0, TAU); ctx.fill();
+      }
+    }
+
+    drawMotorBadge(ctx, g) {
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.arc(g.x, g.y, 4.2, 0, TAU); ctx.fill(); ctx.stroke();
+      emoji(ctx, '⚡', g.x, g.y + 0.3, 5);
+    }
+
+    drawAttachment(ctx, now) {
+      const out = this.level.chain[this.level.chain.length - 1];
+      const R = rOf(out.n), a = out.angle;
+      ctx.save();
+      ctx.translate(out.x, out.y);
+      if (this.level.kind === 'fan') {
+        // Windrad: drei Flügel auf der Achse
+        const cols = ['#f43f5e', '#facc15', '#38bdf8'];
+        ctx.rotate(a);
+        for (let k = 0; k < 3; k++) {
+          ctx.save();
+          ctx.rotate((k * TAU) / 3);
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          ctx.beginPath(); ctx.ellipse(R * 0.62 + 0.6, 1.2, R * 0.62, 3.6, 0.15, 0, TAU); ctx.fill();
+          ctx.fillStyle = cols[k];
+          ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+          ctx.lineWidth = 0.4;
+          ctx.beginPath(); ctx.ellipse(R * 0.62, 0, R * 0.62, 3.6, 0.15, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#334155';
+        ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, TAU); ctx.fill();
+      } else if (this.level.kind === 'carousel') {
+        // Karussell: bunte Scheibe mit Tieren
+        const D = R - 1.25 * MODUL - 0.8;
+        const cols = ['#f472b6', '#fde047', '#60a5fa', '#4ade80'];
+        ctx.rotate(a);
+        for (let k = 0; k < 8; k++) {
+          ctx.fillStyle = cols[k % 4];
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, D, (k * TAU) / 8, ((k + 1) * TAU) / 8);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.strokeStyle = '#be185d';
+        ctx.lineWidth = 0.6;
+        ctx.beginPath(); ctx.arc(0, 0, D, 0, TAU); ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const t = (k * TAU) / 4 + TAU / 16;
+          ctx.save();
+          ctx.translate(Math.cos(t) * D * 0.62, Math.sin(t) * D * 0.62);
+          ctx.rotate(t + Math.PI / 2);
+          emoji(ctx, ANIMALS[k], 0, 0, D * 0.5);
+          ctx.restore();
+        }
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(0, 0, 2.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fill();
+      } else {
+        // Kurbel, Stange und Kolben
+        const P = this.level.piston;
+        const ux = Math.cos(P.a), uy = Math.sin(P.a);
+        const rel = a - P.a;
+        const px = P.c * Math.cos(rel), py = P.c * Math.sin(rel);
+        const sPos = px + Math.sqrt(P.rod * P.rod - py * py);
+        const cx = P.c * Math.cos(a), cy = P.c * Math.sin(a);
+        const qx = ux * sPos, qy = uy * sPos;
+        // Kolben
+        ctx.save();
+        ctx.rotate(P.a);
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 0.5;
+        roundRect(ctx, sPos - 1, -3.2, P.head, 6.4, 1.2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+        // Stange
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(qx, qy); ctx.stroke();
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+        for (const [x, y] of [[cx, cy], [qx, qy]]) {
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath(); ctx.arc(x, y, 1.5, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(x, y, 0.6, 0, TAU); ctx.fill();
+        }
+        // Glocke am Ende
+        const bd = P.c + P.rod + P.head + 3.5;
+        const shake = this.bellT && now - this.bellT < 300 ? Math.sin((now - this.bellT) / 25) * 0.4 * (1 - (now - this.bellT) / 300) : 0;
+        ctx.save();
+        ctx.translate(ux * bd, uy * bd);
+        ctx.rotate(P.a + Math.PI / 2 + shake);
+        emoji(ctx, '🔔', 0, 0, 7);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    drawCylinder(ctx) {
+      const out = this.level.chain[this.level.chain.length - 1];
+      const P = this.level.piston;
+      ctx.save();
+      ctx.translate(out.x, out.y);
+      ctx.rotate(P.a);
+      const s0 = P.rod - P.c - 2, s1 = P.c + P.rod + P.head + 0.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      roundRect(ctx, s0 + 0.5, -4.2 + 0.9, s1 - s0, 8.4, 1.6);
+      ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 0.5;
+      roundRect(ctx, s0, -4.2, s1 - s0, 8.4, 1.6);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#334155';
+      roundRect(ctx, s0 + 0.8, -3.4, s1 - s0 - 1.6, 6.8, 1.2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function emoji(ctx, ch, x, y, size) {
+    ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#000';
+    ctx.fillText(ch, x, y);
+  }
+
+  new GearGame();
+  </script>
+</body>
+</html>
